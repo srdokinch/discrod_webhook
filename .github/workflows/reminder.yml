@@ -1,0 +1,27 @@
+name: Weekly Study Reminder
+
+on:
+  schedule:
+    # JST Friday 21:00 = UTC Friday 12:00
+    - cron: "0 12 * * 5"
+  workflow_dispatch:
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - name: Post reminder to Discord webhook
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "DISCORD_WEBHOOK_URL is not set."
+            exit 1
+          fi
+
+          curl -f -X POST \
+            -H "Content-Type: application/json" \
+            -d '{"content":"@everyone 夜10時から勉強会だよ！","allowed_mentions":{"parse":["everyone"]}}' \
+            "$DISCORD_WEBHOOK_URL"
