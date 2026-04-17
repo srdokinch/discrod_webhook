@@ -2,8 +2,8 @@ name: Weekly Study Reminder
 
 on:
   schedule:
-    # JST Friday 21:00 = UTC Friday 12:00
-    - cron: "0 12 * * 5"
+    # JST Friday 21:03 = UTC Friday 12:03 (avoid top-of-hour congestion)
+    - cron: "3 12 * * 5"
   workflow_dispatch:
 
 jobs:
@@ -21,7 +21,32 @@ jobs:
             exit 1
           fi
 
+          UTC_NOW="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          JST_NOW="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S JST')"
+          EVENT_NAME="${GITHUB_EVENT_NAME:-unknown}"
+
+          MESSAGE="$(printf '%s\n%s\n%s\n%s' \
+            '@everyone 夜10時から勉強会だよ！' \
+            "実行種別: ${EVENT_NAME}" \
+            "実行時刻(UTC): ${UTC_NOW}" \
+            "実行時刻(JST): ${JST_NOW}")"
+
+          export MESSAGE
+          PAYLOAD="$(python3 - <<'PY'
+          import json
+          import os
+
+          print(json.dumps(
+              {
+                  "content": os.environ["MESSAGE"],
+                  "allowed_mentions": {"parse": ["everyone"]},
+              },
+              ensure_ascii=False,
+          ))
+          PY
+          )"
+
           curl -f -X POST \
             -H "Content-Type: application/json" \
-            -d '{"content":"@everyone 夜10時から勉強会だよ！","allowed_mentions":{"parse":["everyone"]}}' \
+            -d "$PAYLOAD" \
             "$DISCORD_WEBHOOK_URL"
