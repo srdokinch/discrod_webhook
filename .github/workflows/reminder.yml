@@ -3,7 +3,7 @@ name: Weekly Study Reminder
 on:
   schedule:
     # JST Friday 21:03 = UTC Friday 12:03 (avoid top-of-hour congestion)
-    - cron: "3 11 * * 5"
+    - cron: "3 9 * * 5"
   workflow_dispatch:
 
 jobs:
